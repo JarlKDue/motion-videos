@@ -15,10 +15,22 @@ export default makeScene2D(function* (view: View2D) {
   const titleText = createRef<Txt>();
   const descriptionText = createRef<Txt>();
   const identificationText = createRef<Txt>();
+  const nextStepText = createRef<Txt>();
+  const callingServicesText = createRef<Txt>();
   
-  // Legend refs
-  const legendItems = Array.from({length: 3}, () => createRef<Circle>());
-  const legendLabels = Array.from({length: 3}, () => createRef<Txt>());
+  // New domain square
+  const newDomainSquare = createRef<Rect>();
+  const newDomainLabel = createRef<Txt>();
+  
+  // Function A in new Orders domain
+  const newDomainFunctionA = createRef<Circle>();
+  const newDomainLabelA = createRef<Txt>();
+  
+  // Call flow visualization
+  const incomingCall = createRef<Circle>();
+  const redirectLine = createRef<Line>();
+  const replyLine = createRef<Line>();
+  const outgoingReply = createRef<Circle>();
 
   // Component positions - randomly scattered within the monolithic system (600x400)
   // Keeping them within bounds with some padding
@@ -115,41 +127,6 @@ export default makeScene2D(function* (view: View2D) {
         })}
       </Rect>
 
-      {/* Legend - positioned to the left of the monolith, stacked vertically */}
-      {([
-        {domain: 'orders' as DomainType, label: 'Orders', x: -350, y: -100},
-        {domain: 'communication' as DomainType, label: 'Communication', x: -350, y: 0},
-        {domain: 'payments' as DomainType, label: 'Payments', x: -350, y: 100},
-      ] as Array<{domain: DomainType, label: string, x: number, y: number}>).map((item, index) => {
-        const colors = domainColors[item.domain];
-        return (
-          <>
-            <Circle
-              key={`legend-${index}`}
-              ref={legendItems[index]}
-              size={50}
-              fill={colors.fill}
-              stroke={colors.stroke}
-              lineWidth={3}
-              x={item.x}
-              y={item.y}
-              opacity={1}
-            />
-            <Txt
-              key={`legend-label-${index}`}
-              ref={legendLabels[index]}
-              text={item.label}
-              fontSize={36}
-              fill={'#cdd6f4'}
-              fontFamily={'Consolas, monospace'}
-              x={item.x + 60}
-              y={item.y}
-              opacity={1}
-            />
-          </>
-        );
-      })}
-
       {/* Description text */}
       <Txt
         ref={descriptionText}
@@ -175,6 +152,130 @@ export default makeScene2D(function* (view: View2D) {
         y={280}
         textAlign={'center'}
         width={view.size().x - 100}
+        opacity={0}
+      />
+
+      {/* Next step text */}
+      <Txt
+        ref={nextStepText}
+        text="We can now move functions out of the monolith and into new domains"
+        fontSize={32}
+        fill={'#cdd6f4'}
+        fontFamily={'Consolas, monospace'}
+        x={0}
+        y={280}
+        textAlign={'center'}
+        width={view.size().x - 100}
+        opacity={0}
+      />
+
+      {/* Calling services text */}
+      <Txt
+        ref={callingServicesText}
+        text="We've successfully moved A, however, calling services haven't noticed"
+        fontSize={32}
+        fill={'#cdd6f4'}
+        fontFamily={'Consolas, monospace'}
+        x={0}
+        y={280}
+        textAlign={'center'}
+        width={view.size().x - 100}
+        opacity={0}
+      />
+
+      {/* New domain square - Orders domain example with complementary colors */}
+      <Rect
+        ref={newDomainSquare}
+        width={300}
+        height={300}
+        fill={'#45475a'}
+        stroke={'#CBA6F7'}
+        lineWidth={4}
+        radius={20}
+        x={600}
+        y={0}
+        opacity={0}
+      >
+        {/* Function A in new Orders domain */}
+        <Circle
+          ref={newDomainFunctionA}
+          size={60}
+          fill={'#cba6f7'}
+          stroke={'#b4befe'}
+          lineWidth={3}
+          x={0}
+          y={0}
+          opacity={0}
+        />
+        <Txt
+          ref={newDomainLabelA}
+          text="A"
+          fontSize={32}
+          fill={'#000000'}
+          fontFamily={'Consolas, monospace'}
+          x={0}
+          y={0}
+          opacity={0}
+        />
+      </Rect>
+
+      {/* Orders domain label */}
+      <Txt
+        ref={newDomainLabel}
+        text="Orders"
+        fontSize={36}
+        fill={'#cdd6f4'}
+        fontFamily={'Consolas, monospace'}
+        x={600}
+        y={-180}
+        textAlign={'center'}
+        opacity={0}
+      />
+
+      {/* Call flow visualization */}
+      {/* Incoming call to empty A */}
+      <Circle
+        ref={incomingCall}
+        size={20}
+        fill={'#f38ba8'}
+        x={-320}
+        y={-120}
+        opacity={0}
+      />
+      
+      {/* Redirect line from empty A to new A */}
+      <Line
+        ref={redirectLine}
+        points={() => [
+          componentPositions[0], // Empty A position: {x: -220, y: -120}
+          {x: 600, y: 0} // New A position
+        ]}
+        stroke={'#f38ba8'}
+        lineWidth={3}
+        endArrow={true}
+        opacity={0}
+      />
+      
+      {/* Reply line from new A back to empty A */}
+      <Line
+        ref={replyLine}
+        points={() => [
+          {x: 600, y: 0}, // New A position
+          componentPositions[0] // Empty A position: {x: -220, y: -120}
+        ]}
+        stroke={'#a6e3a1'}
+        lineWidth={3}
+        endArrow={true}
+        opacity={0}
+      />
+      
+      {/* Outgoing reply from empty A */}
+      <Circle
+        ref={outgoingReply}
+        size={20}
+        fill={'#a6e3a1'}
+        x={-320}
+        y={-120}
         opacity={0}
       />
     </>
@@ -212,11 +313,8 @@ export default makeScene2D(function* (view: View2D) {
   );
   yield* waitFor(1);
 
-  // 6. Add legend items one at a time, pulse and color corresponding functions
+  // 6. Color functions by domain
   // Orders domain: A(0), B(1), D(3)
-  yield* all(
-    legendItems[0]().scale(1, 0).to(1.2, 0.2).to(1, 0.2)
-  );
   yield* all(
     ...components.map((component, index) => {
       if (componentDomainMap[index] === 'orders') {
@@ -234,9 +332,6 @@ export default makeScene2D(function* (view: View2D) {
 
   // Communication domain: C(2), E(4)
   yield* all(
-    legendItems[1]().scale(1, 0).to(1.2, 0.2).to(1, 0.2)
-  );
-  yield* all(
     ...components.map((component, index) => {
       if (componentDomainMap[index] === 'communication') {
         const colors = domainColors.communication;
@@ -253,9 +348,6 @@ export default makeScene2D(function* (view: View2D) {
 
   // Payments domain: F(5), G(6)
   yield* all(
-    legendItems[2]().scale(1, 0).to(1.2, 0.2).to(1, 0.2)
-  );
-  yield* all(
     ...components.map((component, index) => {
       if (componentDomainMap[index] === 'payments') {
         const colors = domainColors.payments;
@@ -267,6 +359,100 @@ export default makeScene2D(function* (view: View2D) {
       }
       return waitFor(0);
     })
+  );
+
+  yield* waitFor(2);
+
+  // 7. Show next step text and new domain square
+  yield* all(
+    identificationText().opacity(1, 0).to(0, 0.3),
+    nextStepText().opacity(0, 0).to(1, 0.5)
+  );
+  yield* waitFor(0.5);
+  
+  // Show the new domain square and label
+  yield* all(
+    newDomainSquare().opacity(0, 0).to(1, 0.6),
+    newDomainLabel().opacity(0, 0).to(1, 0.6)
+  );
+
+  yield* waitFor(1);
+
+  // 8. Move function A from monolith to Orders domain
+  // Remove fill color from A in monolith (make it hollow)
+  const ordersColors = domainColors.orders;
+  yield* components[0]().fill(ordersColors.fill, 0).to('#2b2b2b', 0.5);
+
+  yield* waitFor(0.3);
+
+  // Show A in new Orders domain
+  yield* all(
+    newDomainFunctionA().opacity(0, 0).to(1, 0.6),
+    newDomainLabelA().opacity(0, 0).to(1, 0.6)
+  );
+
+  yield* waitFor(1);
+
+  // 9. Show calling services text
+  yield* all(
+    nextStepText().opacity(1, 0).to(0, 0.3),
+    callingServicesText().opacity(0, 0).to(1, 0.5)
+  );
+  yield* waitFor(0.5);
+
+  // 10. Show incoming call approaching empty A
+  yield* incomingCall().opacity(0, 0).to(1, 0.3);
+  yield* incomingCall().x(-320, 0).to(componentPositions[0].x - 40, 0.8);
+  
+  // Empty A receives the call (pulse)
+  yield* all(
+    components[0]().scale(1, 0).to(1.3, 0.2).to(1, 0.2),
+    componentLabels[0]().scale(1, 0).to(1.3, 0.2).to(1, 0.2),
+    incomingCall().opacity(1, 0).to(0, 0.2)
+  );
+
+  yield* waitFor(0.2);
+
+  // 11. Show redirect line from empty A to new A
+  yield* redirectLine().opacity(0, 0).to(1, 0.3);
+  yield* redirectLine().end(0, 0).to(1, 0.6);
+
+  yield* waitFor(0.2);
+
+  // New A processes the call (pulse)
+  yield* all(
+    newDomainFunctionA().scale(1, 0).to(1.3, 0.2).to(1, 0.2),
+    newDomainLabelA().scale(1, 0).to(1.3, 0.2).to(1, 0.2)
+  );
+
+  yield* waitFor(0.3);
+
+  // 12. Show reply line from new A back to empty A
+  yield* replyLine().opacity(0, 0).to(1, 0.3);
+  yield* replyLine().end(0, 0).to(1, 0.6);
+
+  yield* waitFor(0.2);
+
+  // Empty A sends the reply (pulse)
+  yield* all(
+    components[0]().scale(1, 0).to(1.3, 0.2).to(1, 0.2),
+    componentLabels[0]().scale(1, 0).to(1.3, 0.2).to(1, 0.2)
+  );
+
+  yield* waitFor(0.2);
+
+  // 13. Show outgoing reply leaving empty A
+  yield* all(
+    outgoingReply().opacity(0, 0).to(1, 0.3),
+    outgoingReply().x(componentPositions[0].x - 40, 0).to(-320, 0.8)
+  );
+  yield* outgoingReply().opacity(1, 0).to(0, 0.3);
+
+  // Clean up lines
+  yield* waitFor(0.5);
+  yield* all(
+    redirectLine().opacity(1, 0).to(0, 0.3),
+    replyLine().opacity(1, 0).to(0, 0.3)
   );
 
   yield* waitFor(2);
