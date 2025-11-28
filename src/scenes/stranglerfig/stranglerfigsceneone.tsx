@@ -58,6 +58,16 @@ export default makeScene2D(function* (view: View2D) {
 
   // Text on the left
   const introText = createRef<Code>();
+  const domainText = createRef<Code>();
+  const orderDomainText = createRef<Code>();
+  const paymentDomainText = createRef<Code>();
+  const focusText = createRef<Code>();
+  const selectFunctionText = createRef<Code>();
+  const createOrderServiceText = createRef<Code>();
+
+  // New Order Service (to the right of monolith)
+  const orderService = createRef<Rect>();
+  const orderServiceLabel = createRef<Txt>();
 
   // Catppuccin colors
   const catppuccinColors = {
@@ -76,7 +86,7 @@ export default makeScene2D(function* (view: View2D) {
   };
 
   // Positioning
-  const rightOffset = 400; // Move everything to the right to make space for text on the left
+  const rightOffset = 300; // Move everything to the right to make space for text on the left
   const externalServiceY = -280;
   const externalServiceWidth = 240;
   const externalServiceHeight = 120;
@@ -116,6 +126,103 @@ export default makeScene2D(function* (view: View2D) {
         y={-300}
         opacity={0}
         offsetX={-1}
+      />
+
+      {/* Domain Text */}
+      <Code
+        ref={domainText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Order Domain Text */}
+      <Code
+        ref={orderDomainText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Payment Domain Text */}
+      <Code
+        ref={paymentDomainText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Focus Text */}
+      <Code
+        ref={focusText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Select Function Text */}
+      <Code
+        ref={selectFunctionText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Create Order Service Text */}
+      <Code
+        ref={createOrderServiceText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* New Order Service (to the left of monolith) */}
+      <Rect
+        ref={orderService}
+        width={monolithWidth * 0.4}
+        height={monolithHeight}
+        fill={catppuccinColors.surface0}
+        stroke={catppuccinColors.red}
+        lineWidth={3}
+        radius={15}
+        x={rightOffset - monolithWidth * 0.4 - 450}
+        y={monolithY}
+        opacity={0}
+      />
+      <Txt
+        ref={orderServiceLabel}
+        text="Order Service"
+        fontSize={32}
+        fill={catppuccinColors.red}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={rightOffset - monolithWidth * 0.4 - 450}
+        y={monolithBottom + 40}
+        textAlign={'center'}
+        opacity={0}
       />
 
       {/* External Service A */}
@@ -502,7 +609,85 @@ lets add a few external services that use it`;
   );
   yield* waitFor(0.5);
 
-  // Helper function to get point along a path at progress (0 to 1)
+  // 6. Replace intro text with domain identification text
+  yield* introText().opacity(0, 0.3);
+  yield* domainText().opacity(1, 0.1);
+  const domainTextContent = `Lets see if we can identify
+the Domains
+present in this Monolith`;
+  yield* domainText().code(domainTextContent, 0.8);
+  yield* waitFor(1.5);
+
+  // 7. Show Order domain text and pulse order functions (indices 0, 1, 2: getOrder, updateOrder, addOrder)
+  yield* domainText().opacity(0, 0.3);
+  yield* orderDomainText().opacity(1, 0.1);
+  yield* orderDomainText().code("We have an Order domain", 0.8);
+  yield* waitFor(0.3);
+  
+  // Pulse and change order functions to red
+  yield* all(
+    functionCircleRefs[0]().scale(1.3, 0.2).to(1, 0.2),
+    functionCircleRefs[0]().fill(catppuccinColors.red, 0.3),
+    functionCircleRefs[1]().scale(1.3, 0.2).to(1, 0.2),
+    functionCircleRefs[1]().fill(catppuccinColors.red, 0.3),
+    functionCircleRefs[2]().scale(1.3, 0.2).to(1, 0.2),
+    functionCircleRefs[2]().fill(catppuccinColors.red, 0.3),
+  );
+  yield* waitFor(1);
+
+  // 8. Show Payment domain text and pulse payment functions (indices 3, 4: getPayment, deletePayment)
+  yield* orderDomainText().opacity(0, 0.3);
+  yield* paymentDomainText().opacity(1, 0.1);
+  yield* paymentDomainText().code("A Payment Domain", 0.8);
+  yield* waitFor(0.3);
+  
+  // Pulse and change payment functions to pink
+  yield* all(
+    functionCircleRefs[3]().scale(1.3, 0.2).to(1, 0.2),
+    functionCircleRefs[3]().fill(catppuccinColors.pink, 0.3),
+    functionCircleRefs[4]().scale(1.3, 0.2).to(1, 0.2),
+    functionCircleRefs[4]().fill(catppuccinColors.pink, 0.3),
+  );
+  yield* waitFor(1);
+
+  // 9. Show focus text
+  yield* paymentDomainText().opacity(0, 0.3);
+  yield* focusText().opacity(1, 0.1);
+  const focusTextContent = `There are other domains,
+but lets focus on these 2`;
+  yield* focusText().code(focusTextContent, 0.8);
+  yield* waitFor(1.5);
+
+  // 10. Show select function text and grow getOrder function (index 0)
+  yield* focusText().opacity(0, 0.3);
+  yield* selectFunctionText().opacity(1, 0.1);
+  const selectFunctionTextContent = `First, we select the function
+we wish to extract first,
+lets chose the function 'getOrder'`;
+  yield* selectFunctionText().code(selectFunctionTextContent, 0.8);
+  yield* waitFor(0.5);
+  
+  // Grow the getOrder function circle to indicate selection
+  yield* functionCircleRefs[0]().scale(1.4, 0.3);
+  yield* waitFor(0.5);
+
+  // 11. Show create Order Service text and create the new service
+  yield* selectFunctionText().opacity(0, 0.3);
+  yield* createOrderServiceText().opacity(1, 0.1);
+  const createOrderServiceTextContent = `We've decided that we have enough
+Order based functions to create
+a new Order Service, lets create it`;
+  yield* createOrderServiceText().code(createOrderServiceTextContent, 0.8);
+  yield* waitFor(1);
+
+  // Show the new Order Service (empty, to the right of monolith)
+  yield* all(
+    orderService().opacity(1, 0.6),
+    orderServiceLabel().opacity(1, 0.6),
+  );
+  yield* waitFor(1);
+
+  // 12. Start animated request cycles
   function getPointAlongPath(points: Array<{x: number, y: number}>, progress: number): {x: number, y: number} {
     if (points.length < 2) return {x: 0, y: 0};
     
