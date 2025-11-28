@@ -1,4 +1,4 @@
-import {Rect, Txt, Line, Circle, makeScene2D} from '@motion-canvas/2d';
+import {Rect, Txt, Line, Circle, Code, makeScene2D} from '@motion-canvas/2d';
 import {createRef, all, waitFor, Vector2} from '@motion-canvas/core';
 import type {View2D} from '@motion-canvas/2d';
 
@@ -56,6 +56,9 @@ export default makeScene2D(function* (view: View2D) {
   const requestDotsB = Array.from({length: 3}, () => createRef<Circle>());
   const requestDotsC = Array.from({length: 3}, () => createRef<Circle>());
 
+  // Text on the left
+  const introText = createRef<Code>();
+
   // Catppuccin colors
   const catppuccinColors = {
     background: '#1e1e2e',
@@ -73,6 +76,7 @@ export default makeScene2D(function* (view: View2D) {
   };
 
   // Positioning
+  const rightOffset = 400; // Move everything to the right to make space for text on the left
   const externalServiceY = -280;
   const externalServiceWidth = 240;
   const externalServiceHeight = 120;
@@ -81,27 +85,39 @@ export default makeScene2D(function* (view: View2D) {
   const monolithY = 80;
   const monolithWidth = 1200;
   const monolithHeight = 400;
-  const monolithLeft = -monolithWidth / 2;
-  const monolithRight = monolithWidth / 2;
+  const monolithLeft = -monolithWidth / 2 + rightOffset;
+  const monolithRight = monolithWidth / 2 + rightOffset;
   const monolithTop = monolithY - monolithHeight / 2;
   const monolithBottom = monolithY + monolithHeight / 2;
 
   // API endpoints positions (top row within monolith)
   const apiSpacing = 160;
-  const apiStartX = -(apiEndpoints.length - 1) * apiSpacing / 2;
+  const apiStartX = -(apiEndpoints.length - 1) * apiSpacing / 2 + rightOffset;
   const apiY = monolithTop + 50;
   const apiWidth = 130;
   const apiHeight = 50;
 
   // Function circles positions (bottom row within monolith)
   const functionSpacing = 160;
-  const functionStartX = -(numFunctions - 1) * functionSpacing / 2;
+  const functionStartX = -(numFunctions - 1) * functionSpacing / 2 + rightOffset;
   const functionY = monolithBottom - 80;
   const functionSize = 50;
 
 
   view.add(
     <>
+      {/* Intro Text */}
+      <Code
+        ref={introText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
       {/* External Service A */}
       <Rect
         ref={externalServiceA}
@@ -111,7 +127,7 @@ export default makeScene2D(function* (view: View2D) {
         stroke={catppuccinColors.blue}
         lineWidth={3}
         radius={12}
-        x={-externalServiceSpacing}
+        x={-externalServiceSpacing + rightOffset}
         y={externalServiceY}
         opacity={0}
       />
@@ -121,7 +137,7 @@ export default makeScene2D(function* (view: View2D) {
         fontSize={20}
         fill={catppuccinColors.blue}
         fontFamily={'JetBrains Mono, monospace'}
-        x={-externalServiceSpacing}
+        x={-externalServiceSpacing + rightOffset}
         y={externalServiceY}
         textAlign={'center'}
         opacity={0}
@@ -136,7 +152,7 @@ export default makeScene2D(function* (view: View2D) {
         stroke={catppuccinColors.green}
         lineWidth={3}
         radius={12}
-        x={0}
+        x={0 + rightOffset}
         y={externalServiceY}
         opacity={0}
       />
@@ -146,7 +162,7 @@ export default makeScene2D(function* (view: View2D) {
         fontSize={20}
         fill={catppuccinColors.green}
         fontFamily={'JetBrains Mono, monospace'}
-        x={0}
+        x={0 + rightOffset}
         y={externalServiceY}
         textAlign={'center'}
         opacity={0}
@@ -161,7 +177,7 @@ export default makeScene2D(function* (view: View2D) {
         stroke={catppuccinColors.peach}
         lineWidth={3}
         radius={12}
-        x={externalServiceSpacing}
+        x={externalServiceSpacing + rightOffset}
         y={externalServiceY}
         opacity={0}
       />
@@ -171,7 +187,7 @@ export default makeScene2D(function* (view: View2D) {
         fontSize={20}
         fill={catppuccinColors.peach}
         fontFamily={'JetBrains Mono, monospace'}
-        x={externalServiceSpacing}
+        x={externalServiceSpacing + rightOffset}
         y={externalServiceY}
         textAlign={'center'}
         opacity={0}
@@ -186,7 +202,7 @@ export default makeScene2D(function* (view: View2D) {
         stroke={catppuccinColors.surface1}
         lineWidth={4}
         radius={20}
-        x={0}
+        x={0 + rightOffset}
         y={monolithY}
         opacity={0}
       />
@@ -196,7 +212,7 @@ export default makeScene2D(function* (view: View2D) {
         fontSize={28}
         fill={catppuccinColors.text}
         fontFamily={'JetBrains Mono, monospace'}
-        x={0}
+        x={0 + rightOffset}
         y={monolithBottom + 40}
         textAlign={'center'}
         opacity={0}
@@ -281,7 +297,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={lineAtoGetOrder}
         points={() => [
-          {x: -externalServiceSpacing, y: externalServiceY + externalServiceHeight / 2},
+          {x: -externalServiceSpacing + rightOffset, y: externalServiceY + externalServiceHeight / 2},
           {x: apiStartX + 0 * apiSpacing, y: apiY - apiHeight / 2},
         ]}
         stroke={catppuccinColors.blue}
@@ -293,7 +309,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={lineBtoUpdateOrder}
         points={() => [
-          {x: 0, y: externalServiceY + externalServiceHeight / 2},
+          {x: 0 + rightOffset, y: externalServiceY + externalServiceHeight / 2},
           {x: apiStartX + 1 * apiSpacing, y: apiY - apiHeight / 2},
         ]}
         stroke={catppuccinColors.green}
@@ -305,7 +321,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={lineCtoGetPayment}
         points={() => [
-          {x: externalServiceSpacing, y: externalServiceY + externalServiceHeight / 2},
+          {x: externalServiceSpacing + rightOffset, y: externalServiceY + externalServiceHeight / 2},
           {x: apiStartX + 3 * apiSpacing, y: apiY - apiHeight / 2},
         ]}
         stroke={catppuccinColors.peach}
@@ -318,7 +334,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={pathA}
         points={() => {
-          const serviceAStartX = -externalServiceSpacing;
+          const serviceAStartX = -externalServiceSpacing + rightOffset;
           const serviceAStartY = externalServiceY + externalServiceHeight / 2;
           const serviceAEndpointX = apiStartX + 0 * apiSpacing;
           const serviceAEndpointY = apiY - apiHeight / 2;
@@ -341,7 +357,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={pathB}
         points={() => {
-          const serviceBStartX = 0;
+          const serviceBStartX = 0 + rightOffset;
           const serviceBStartY = externalServiceY + externalServiceHeight / 2;
           const serviceBEndpointX = apiStartX + 1 * apiSpacing;
           const serviceBEndpointY = apiY - apiHeight / 2;
@@ -364,7 +380,7 @@ export default makeScene2D(function* (view: View2D) {
       <Line
         ref={pathC}
         points={() => {
-          const serviceCStartX = externalServiceSpacing;
+          const serviceCStartX = externalServiceSpacing + rightOffset;
           const serviceCStartY = externalServiceY + externalServiceHeight / 2;
           const serviceCEndpointX = apiStartX + 3 * apiSpacing;
           const serviceCEndpointY = apiY - apiHeight / 2;
@@ -390,7 +406,7 @@ export default makeScene2D(function* (view: View2D) {
           ref={dot}
           size={16}
           fill={catppuccinColors.blue}
-          x={-externalServiceSpacing}
+          x={-externalServiceSpacing + rightOffset}
           y={externalServiceY + externalServiceHeight / 2}
           opacity={0}
         />
@@ -401,7 +417,7 @@ export default makeScene2D(function* (view: View2D) {
           ref={dot}
           size={16}
           fill={catppuccinColors.green}
-          x={0}
+          x={0 + rightOffset}
           y={externalServiceY + externalServiceHeight / 2}
           opacity={0}
         />
@@ -412,7 +428,7 @@ export default makeScene2D(function* (view: View2D) {
           ref={dot}
           size={16}
           fill={catppuccinColors.peach}
-          x={externalServiceSpacing}
+          x={externalServiceSpacing + rightOffset}
           y={externalServiceY + externalServiceHeight / 2}
           opacity={0}
         />
@@ -421,6 +437,16 @@ export default makeScene2D(function* (view: View2D) {
   );
 
   // Animation sequence
+  // 0. Show intro text with highlights
+  yield* introText().opacity(1, 0.1);
+  
+  // Add the text with new lines - using template literals for formatting
+  const introTextContent = `Consider a typical monolith,
+it consists of several functions
+that may not share any direct domain`;
+  yield* introText().code(introTextContent, 0.8);
+  yield* waitFor(1.5);
+
   // 1. Show title
   yield* monolithicLabel().opacity(1, 0.5);
   yield* waitFor(0.3);
@@ -436,6 +462,15 @@ export default makeScene2D(function* (view: View2D) {
   );
   yield* waitFor(0.3);
 
+  // At this point, replace the intro text with new text about endpoints and external services
+  const newTextContent = `It might have these endpoints,
+
+lets add a few external services that use it`;
+  
+  // Replace text
+  yield* introText().code(newTextContent, 0.6);
+  yield* waitFor(1);
+
   // 3.5. Show function circles
   yield* all(
     ...functionCircleRefs.map(ref => ref().opacity(1, 0.4)),
@@ -448,7 +483,7 @@ export default makeScene2D(function* (view: View2D) {
   );
   yield* waitFor(0.3);
 
-  // 4. Show external services
+  // 4. Show external services (after highlighting them in text)
   yield* all(
     externalServiceA().opacity(1, 0.5),
     externalServiceALabel().opacity(1, 0.5),
@@ -541,21 +576,21 @@ export default makeScene2D(function* (view: View2D) {
   }
 
   // Define path points for each service
-  const serviceAStartX = -externalServiceSpacing;
+  const serviceAStartX = -externalServiceSpacing + rightOffset;
   const serviceAStartY = externalServiceY + externalServiceHeight / 2;
   const serviceAEndpointX = apiStartX + 0 * apiSpacing;
   const serviceAEndpointY = apiY - apiHeight / 2;
   const serviceAFunctionX = functionStartX + 0 * functionSpacing;
   const serviceAFunctionY = functionY - functionSize / 2;
   
-  const serviceBStartX = 0;
+  const serviceBStartX = 0 + rightOffset;
   const serviceBStartY = externalServiceY + externalServiceHeight / 2;
   const serviceBEndpointX = apiStartX + 1 * apiSpacing;
   const serviceBEndpointY = apiY - apiHeight / 2;
   const serviceBFunctionX = functionStartX + 1 * functionSpacing;
   const serviceBFunctionY = functionY - functionSize / 2;
   
-  const serviceCStartX = externalServiceSpacing;
+  const serviceCStartX = externalServiceSpacing + rightOffset;
   const serviceCStartY = externalServiceY + externalServiceHeight / 2;
   const serviceCEndpointX = apiStartX + 3 * apiSpacing;
   const serviceCEndpointY = apiY - apiHeight / 2;
