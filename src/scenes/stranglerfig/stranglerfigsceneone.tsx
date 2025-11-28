@@ -64,10 +64,23 @@ export default makeScene2D(function* (view: View2D) {
   const focusText = createRef<Code>();
   const selectFunctionText = createRef<Code>();
   const createOrderServiceText = createRef<Code>();
+  const extractFunctionText = createRef<Code>();
+  const extractFunctionItselfText = createRef<Code>();
 
-  // New Order Service (to the right of monolith)
+  // New Order Service (to the left of monolith)
   const orderService = createRef<Rect>();
   const orderServiceLabel = createRef<Txt>();
+
+  // getOrder endpoint copy in Order Service
+  const orderServiceGetOrderEndpoint = createRef<Rect>();
+  const orderServiceGetOrderLabel = createRef<Txt>();
+
+  // Function circle in Order Service
+  const orderServiceFunction = createRef<Circle>();
+
+  // Lines connecting old function to new service
+  const lineOldFunctionToNewEndpoint = createRef<Line>();
+  const lineNewEndpointToNewFunction = createRef<Line>();
 
   // Catppuccin colors
   const catppuccinColors = {
@@ -200,6 +213,30 @@ export default makeScene2D(function* (view: View2D) {
         offsetX={-1}
       />
 
+      {/* Extract Function Text */}
+      <Code
+        ref={extractFunctionText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Extract Function Itself Text */}
+      <Code
+        ref={extractFunctionItselfText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
       {/* New Order Service (to the left of monolith) */}
       <Rect
         ref={orderService}
@@ -222,6 +259,43 @@ export default makeScene2D(function* (view: View2D) {
         x={rightOffset - monolithWidth * 0.4 - 450}
         y={monolithBottom + 40}
         textAlign={'center'}
+        opacity={0}
+      />
+
+      {/* getOrder endpoint copy in Order Service */}
+      <Rect
+        ref={orderServiceGetOrderEndpoint}
+        width={apiWidth}
+        height={apiHeight}
+        fill={catppuccinColors.surface1}
+        stroke={catppuccinColors.mauve}
+        lineWidth={2}
+        radius={8}
+        x={rightOffset - monolithWidth * 0.4 - 450}
+        y={monolithY - monolithHeight / 2 + 50}
+        opacity={0}
+      />
+      <Txt
+        ref={orderServiceGetOrderLabel}
+        text="getOrder"
+        fontSize={14}
+        fill={catppuccinColors.text}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={rightOffset - monolithWidth * 0.4 - 450}
+        y={monolithY - monolithHeight / 2 + 50}
+        textAlign={'center'}
+        opacity={0}
+      />
+
+      {/* Function circle in Order Service */}
+      <Circle
+        ref={orderServiceFunction}
+        size={functionSize}
+        fill={catppuccinColors.red}
+        stroke={catppuccinColors.red}
+        lineWidth={2}
+        x={rightOffset - monolithWidth * 0.4 - 450}
+        y={monolithY + monolithHeight / 2 - 80}
         opacity={0}
       />
 
@@ -540,6 +614,35 @@ export default makeScene2D(function* (view: View2D) {
           opacity={0}
         />
       ))}
+
+      {/* Lines connecting old function to new service - rendered after everything so they appear on top of monolith */}
+      <Line
+        ref={lineOldFunctionToNewEndpoint}
+        points={() => {
+          const oldFunctionX = functionStartX + 0 * functionSpacing;
+          const oldFunctionY = functionY;
+          const newEndpointX = rightOffset - monolithWidth * 0.4 - 450;
+          const newEndpointY = monolithY - monolithHeight / 2 + 50;
+          const apiHeight = 50; // Stop before hitting the endpoint
+          return [
+            {x: oldFunctionX, y: oldFunctionY},
+            {x: newEndpointX, y: newEndpointY - apiHeight / 2}, // Stop before endpoint
+          ];
+        }}
+        stroke={catppuccinColors.red}
+        lineWidth={2}
+        opacity={0}
+      />
+      <Line
+        ref={lineNewEndpointToNewFunction}
+        points={() => [
+          {x: rightOffset - monolithWidth * 0.4 - 450, y: monolithY - monolithHeight / 2 + 50 + apiHeight / 2},
+          {x: rightOffset - monolithWidth * 0.4 - 450, y: monolithY + monolithHeight / 2 - 80 - functionSize / 2},
+        ]}
+        stroke={catppuccinColors.red}
+        lineWidth={2}
+        opacity={0}
+      />
     </>,
   );
 
@@ -609,85 +712,8 @@ lets add a few external services that use it`;
   );
   yield* waitFor(0.5);
 
-  // 6. Replace intro text with domain identification text
-  yield* introText().opacity(0, 0.3);
-  yield* domainText().opacity(1, 0.1);
-  const domainTextContent = `Lets see if we can identify
-the Domains
-present in this Monolith`;
-  yield* domainText().code(domainTextContent, 0.8);
-  yield* waitFor(1.5);
-
-  // 7. Show Order domain text and pulse order functions (indices 0, 1, 2: getOrder, updateOrder, addOrder)
-  yield* domainText().opacity(0, 0.3);
-  yield* orderDomainText().opacity(1, 0.1);
-  yield* orderDomainText().code("We have an Order domain", 0.8);
-  yield* waitFor(0.3);
-  
-  // Pulse and change order functions to red
-  yield* all(
-    functionCircleRefs[0]().scale(1.3, 0.2).to(1, 0.2),
-    functionCircleRefs[0]().fill(catppuccinColors.red, 0.3),
-    functionCircleRefs[1]().scale(1.3, 0.2).to(1, 0.2),
-    functionCircleRefs[1]().fill(catppuccinColors.red, 0.3),
-    functionCircleRefs[2]().scale(1.3, 0.2).to(1, 0.2),
-    functionCircleRefs[2]().fill(catppuccinColors.red, 0.3),
-  );
-  yield* waitFor(1);
-
-  // 8. Show Payment domain text and pulse payment functions (indices 3, 4: getPayment, deletePayment)
-  yield* orderDomainText().opacity(0, 0.3);
-  yield* paymentDomainText().opacity(1, 0.1);
-  yield* paymentDomainText().code("A Payment Domain", 0.8);
-  yield* waitFor(0.3);
-  
-  // Pulse and change payment functions to pink
-  yield* all(
-    functionCircleRefs[3]().scale(1.3, 0.2).to(1, 0.2),
-    functionCircleRefs[3]().fill(catppuccinColors.pink, 0.3),
-    functionCircleRefs[4]().scale(1.3, 0.2).to(1, 0.2),
-    functionCircleRefs[4]().fill(catppuccinColors.pink, 0.3),
-  );
-  yield* waitFor(1);
-
-  // 9. Show focus text
-  yield* paymentDomainText().opacity(0, 0.3);
-  yield* focusText().opacity(1, 0.1);
-  const focusTextContent = `There are other domains,
-but lets focus on these 2`;
-  yield* focusText().code(focusTextContent, 0.8);
-  yield* waitFor(1.5);
-
-  // 10. Show select function text and grow getOrder function (index 0)
-  yield* focusText().opacity(0, 0.3);
-  yield* selectFunctionText().opacity(1, 0.1);
-  const selectFunctionTextContent = `First, we select the function
-we wish to extract first,
-lets chose the function 'getOrder'`;
-  yield* selectFunctionText().code(selectFunctionTextContent, 0.8);
-  yield* waitFor(0.5);
-  
-  // Grow the getOrder function circle to indicate selection
-  yield* functionCircleRefs[0]().scale(1.4, 0.3);
-  yield* waitFor(0.5);
-
-  // 11. Show create Order Service text and create the new service
-  yield* selectFunctionText().opacity(0, 0.3);
-  yield* createOrderServiceText().opacity(1, 0.1);
-  const createOrderServiceTextContent = `We've decided that we have enough
-Order based functions to create
-a new Order Service, lets create it`;
-  yield* createOrderServiceText().code(createOrderServiceTextContent, 0.8);
-  yield* waitFor(1);
-
-  // Show the new Order Service (empty, to the right of monolith)
-  yield* all(
-    orderService().opacity(1, 0.6),
-    orderServiceLabel().opacity(1, 0.6),
-  );
-  yield* waitFor(1);
-
-  // 12. Start animated request cycles
+  // 5.5. Start animated request cycles early (requests run throughout the text sequences)
+  // Helper function to get point along a path at progress (0 to 1)
   function getPointAlongPath(points: Array<{x: number, y: number}>, progress: number): {x: number, y: number} {
     if (points.length < 2) return {x: 0, y: 0};
     
@@ -736,31 +762,56 @@ a new Order Service, lets create it`;
     dot: typeof requestDotsA[0],
     pathPoints: Array<{x: number, y: number}>,
     startColor: string,
-    functionColor: string
+    functionColor: string,
+    isExtendedPath: boolean = false
   ) {
     // Show dot
     yield* dot().opacity(0, 0).to(1, 0.1);
     
-    // External → endpoint (progress 0 to 0.25)
-    yield* animateAlongPath(dot, pathPoints, 0.6, 0, 0.25);
-    
-    // Endpoint → function (progress 0.25 to 0.5)
-    yield* animateAlongPath(dot, pathPoints, 0.5, 0.25, 0.5);
-    
-    // Change color when reaching function
-    yield* dot().fill(functionColor, 0.1);
-    
-    // Function → endpoint (progress 0.5 to 0.75)
-    yield* animateAlongPath(dot, pathPoints, 0.5, 0.5, 0.75);
-    
-    // Endpoint → external (progress 0.75 to 1)
-    yield* animateAlongPath(dot, pathPoints, 0.6, 0.75, 1);
+    if (isExtendedPath) {
+      // Extended path: External → endpoint → old function → new endpoint → new function → new endpoint → old function → old endpoint → external
+      // Progress mapping for 9-point path:
+      // 0-1/8: External → endpoint
+      // 1/8-2/8: Endpoint → old function
+      // 2/8-3/8: Old function → new endpoint
+      // 3/8-4/8: New endpoint → new function
+      // 4/8-5/8: New function → new endpoint (back)
+      // 5/8-6/8: New endpoint → old function (back through old function)
+      // 6/8-7/8: Old function → old endpoint
+      // 7/8-1: Old endpoint → external
+      const segment = 1 / 8;
+      yield* animateAlongPath(dot, pathPoints, 0.6, 0, segment); // External → endpoint
+      yield* animateAlongPath(dot, pathPoints, 0.5, segment, 2 * segment); // Endpoint → old function
+      yield* animateAlongPath(dot, pathPoints, 0.5, 2 * segment, 3 * segment); // Old function → new endpoint
+      yield* animateAlongPath(dot, pathPoints, 0.5, 3 * segment, 4 * segment); // New endpoint → new function
+      yield* dot().fill(functionColor, 0.1); // Change color at new function
+      yield* animateAlongPath(dot, pathPoints, 0.5, 4 * segment, 5 * segment); // New function → new endpoint
+      yield* animateAlongPath(dot, pathPoints, 0.5, 5 * segment, 6 * segment); // New endpoint → old function (back through)
+      yield* animateAlongPath(dot, pathPoints, 0.5, 6 * segment, 7 * segment); // Old function → old endpoint
+      yield* animateAlongPath(dot, pathPoints, 0.6, 7 * segment, 1); // Old endpoint → external
+    } else {
+      // Original path: External → endpoint → function → endpoint → external
+      // External → endpoint (progress 0 to 0.25)
+      yield* animateAlongPath(dot, pathPoints, 0.6, 0, 0.25);
+      
+      // Endpoint → function (progress 0.25 to 0.5)
+      yield* animateAlongPath(dot, pathPoints, 0.5, 0.25, 0.5);
+      
+      // Change color when reaching function
+      yield* dot().fill(functionColor, 0.1);
+      
+      // Function → endpoint (progress 0.5 to 0.75)
+      yield* animateAlongPath(dot, pathPoints, 0.5, 0.5, 0.75);
+      
+      // Endpoint → external (progress 0.75 to 1)
+      yield* animateAlongPath(dot, pathPoints, 0.6, 0.75, 1);
+    }
     
     // Hide dot
     yield* dot().opacity(1, 0).to(0, 0.2);
   }
 
-  // Define path points for each service
+  // Define path points for each service (original paths)
   const serviceAStartX = -externalServiceSpacing + rightOffset;
   const serviceAStartY = externalServiceY + externalServiceHeight / 2;
   const serviceAEndpointX = apiStartX + 0 * apiSpacing;
@@ -782,12 +833,37 @@ a new Order Service, lets create it`;
   const serviceCFunctionX = functionStartX + 3 * functionSpacing;
   const serviceCFunctionY = functionY - functionSize / 2;
 
+  // Path A will be extended when extraction happens
+  // Initial path: External → endpoint → function → endpoint → external
   const pathAPoints = [
     {x: serviceAStartX, y: serviceAStartY},
     {x: serviceAEndpointX, y: serviceAEndpointY},
     {x: serviceAFunctionX, y: serviceAFunctionY},
     {x: serviceAEndpointX, y: serviceAEndpointY},
     {x: serviceAStartX, y: serviceAStartY},
+  ];
+  
+  // Extended path after extraction: External → endpoint → old function → new endpoint → new function → new endpoint → old endpoint → external
+  // Calculate these coordinates (will be used later when extraction happens)
+  const newServiceAEndpointX = rightOffset - monolithWidth * 0.4 - 450;
+  const newServiceAEndpointY = monolithY - monolithHeight / 2 + 50;
+  const newServiceAFunctionX = rightOffset - monolithWidth * 0.4 - 450;
+  const newServiceAFunctionY = monolithY + monolithHeight / 2 - 80;
+  
+  // Extended path after extraction - must match the visible line exactly
+  // The visible line stops at newEndpointY - apiHeight / 2, so the path should match
+  const extendedPathAPoints = [
+    {x: serviceAStartX, y: serviceAStartY},
+    {x: serviceAEndpointX, y: serviceAEndpointY},
+    {x: serviceAFunctionX, y: serviceAFunctionY}, // Old function (now empty)
+    {x: newServiceAEndpointX, y: newServiceAEndpointY - apiHeight / 2}, // New endpoint (line end, matching visible line)
+    {x: newServiceAEndpointX, y: newServiceAEndpointY}, // Continue to actual endpoint position
+    {x: newServiceAFunctionX, y: newServiceAFunctionY}, // New function
+    {x: newServiceAEndpointX, y: newServiceAEndpointY}, // Back to new endpoint
+    {x: newServiceAEndpointX, y: newServiceAEndpointY - apiHeight / 2}, // Back to line end point (matching visible line)
+    {x: serviceAFunctionX, y: serviceAFunctionY}, // Back through old function
+    {x: serviceAEndpointX, y: serviceAEndpointY}, // Back to old endpoint
+    {x: serviceAStartX, y: serviceAStartY}, // Back to external
   ];
 
   const pathBPoints = [
@@ -807,25 +883,32 @@ a new Order Service, lets create it`;
   ];
 
   // Run continuous cycles with 3 dots per service
-  // Spawn dots periodically so there are always 3 in flight per service
-  const spawnInterval = 0.5; // Time between spawning new dots (shorter = more dots)
-  const totalCycles = 10; // Number of dot spawns per service
+  // Cap scene duration at 5 minutes (300 seconds) maximum
+  // Each dotCycle takes ~2.4 seconds, and each cycle has ~240 animation steps (4 animateAlongPath calls × 60 steps)
+  // To keep total steps reasonable, limit to ~50 cycles per service = ~36,000 total steps
+  const spawnInterval = 0.5;
+  const totalCycles = 50; // Reduced from 125 to keep animation steps manageable
+  
+  // Flag to track when extraction happens - requests will switch to extended path
+  // Using an object so it can be modified from nested generators
+  const pathState = { useExtendedPathForA: false };
 
-  // Start continuous spawning for all services
+  // Start continuous spawning for all services (runs in parallel with text sequences)
   yield* all(
-    // Service A - spawn dots continuously
+    // Service A - spawn dots continuously, path extends when extraction happens
     (function* () {
       for (let spawn = 0; spawn < totalCycles; spawn++) {
         const dotIndex = spawn % 3;
+        // Check if we should use extended path (will be set to true when extraction happens)
+        const currentUseExtended = pathState.useExtendedPathForA;
         yield* dotCycle(
           requestDotsA[dotIndex],
-          pathAPoints,
+          currentUseExtended ? extendedPathAPoints : pathAPoints,
           catppuccinColors.blue,
-          catppuccinColors.red // Order function
+          catppuccinColors.red, // Order function
+          currentUseExtended
         );
-        if (spawn < totalCycles - 1) {
-          yield* waitFor(spawnInterval);
-        }
+        yield* waitFor(spawnInterval);
       }
     })(),
     // Service B - spawn dots continuously, starting after A reaches endpoint
@@ -839,9 +922,7 @@ a new Order Service, lets create it`;
           catppuccinColors.green,
           catppuccinColors.red // Order function
         );
-        if (spawn < totalCycles - 1) {
-          yield* waitFor(spawnInterval);
-        }
+        yield* waitFor(spawnInterval);
       }
     })(),
     // Service C - spawn dots continuously, starting after B reaches endpoint
@@ -855,15 +936,130 @@ a new Order Service, lets create it`;
           catppuccinColors.peach,
           catppuccinColors.pink // Payment function
         );
-        if (spawn < totalCycles - 1) {
-          yield* waitFor(spawnInterval);
-        }
+        yield* waitFor(spawnInterval);
       }
     })(),
+    // Text sequences - run in parallel with requests, when these complete the scene ends
+    (function* () {
+      // 6. Replace intro text with domain identification text
+      yield* introText().opacity(0, 0.3);
+      yield* domainText().opacity(1, 0.1);
+      const domainTextContent = `Lets see if we can identify
+the Domains
+present in this Monolith`;
+      yield* domainText().code(domainTextContent, 0.8);
+      yield* waitFor(1.5);
+
+      // 7. Show Order domain text and pulse order functions (indices 0, 1, 2: getOrder, updateOrder, addOrder)
+      yield* domainText().opacity(0, 0.3);
+      yield* orderDomainText().opacity(1, 0.1);
+      yield* orderDomainText().code("We have an Order domain", 0.8);
+      yield* waitFor(0.3);
+      
+      // Pulse and change order functions to red
+      yield* all(
+        functionCircleRefs[0]().scale(1.3, 0.2).to(1, 0.2),
+        functionCircleRefs[0]().fill(catppuccinColors.red, 0.3),
+        functionCircleRefs[1]().scale(1.3, 0.2).to(1, 0.2),
+        functionCircleRefs[1]().fill(catppuccinColors.red, 0.3),
+        functionCircleRefs[2]().scale(1.3, 0.2).to(1, 0.2),
+        functionCircleRefs[2]().fill(catppuccinColors.red, 0.3),
+      );
+      yield* waitFor(1);
+
+      // 8. Show Payment domain text and pulse payment functions (indices 3, 4: getPayment, deletePayment)
+      yield* orderDomainText().opacity(0, 0.3);
+      yield* paymentDomainText().opacity(1, 0.1);
+      yield* paymentDomainText().code("A Payment Domain", 0.8);
+      yield* waitFor(0.3);
+      
+      // Pulse and change payment functions to pink
+      yield* all(
+        functionCircleRefs[3]().scale(1.3, 0.2).to(1, 0.2),
+        functionCircleRefs[3]().fill(catppuccinColors.pink, 0.3),
+        functionCircleRefs[4]().scale(1.3, 0.2).to(1, 0.2),
+        functionCircleRefs[4]().fill(catppuccinColors.pink, 0.3),
+      );
+      yield* waitFor(1);
+
+      // 9. Show focus text
+      yield* paymentDomainText().opacity(0, 0.3);
+      yield* focusText().opacity(1, 0.1);
+      const focusTextContent = `There are other domains,
+but lets focus on these 2`;
+      yield* focusText().code(focusTextContent, 0.8);
+      yield* waitFor(1.5);
+
+      // 10. Show select function text and grow getOrder function (index 0)
+      yield* focusText().opacity(0, 0.3);
+      yield* selectFunctionText().opacity(1, 0.1);
+      const selectFunctionTextContent = `First, we select the function
+we wish to extract first,
+lets chose the function 'getOrder'`;
+      yield* selectFunctionText().code(selectFunctionTextContent, 0.8);
+      yield* waitFor(0.5);
+      
+      // Grow the getOrder function circle to indicate selection
+      yield* functionCircleRefs[0]().scale(1.4, 0.3);
+      yield* waitFor(0.5);
+
+      // 11. Show create Order Service text and create the new service
+      yield* selectFunctionText().opacity(0, 0.3);
+      yield* createOrderServiceText().opacity(1, 0.1);
+      const createOrderServiceTextContent = `We've decided that we have enough
+Order based functions to create
+a new Order Service, lets create it`;
+      yield* createOrderServiceText().code(createOrderServiceTextContent, 0.8);
+      yield* waitFor(1);
+
+      // Show the new Order Service (empty, to the right of monolith)
+      yield* all(
+        orderService().opacity(1, 0.6),
+        orderServiceLabel().opacity(1, 0.6),
+      );
+      yield* waitFor(1);
+
+      // 12. Show extract function text and copy getOrder endpoint to Order Service
+      yield* createOrderServiceText().opacity(0, 0.3);
+      yield* extractFunctionText().opacity(1, 0.1);
+      const extractFunctionTextContent = `Lets start extracting the getOrder function,
+step one, copy the endpoint
+to the new order service`;
+      yield* extractFunctionText().code(extractFunctionTextContent, 0.8);
+      yield* waitFor(1);
+
+      // Show the copied getOrder endpoint in Order Service
+      yield* all(
+        orderServiceGetOrderEndpoint().opacity(1, 0.5),
+        orderServiceGetOrderLabel().opacity(1, 0.5),
+      );
+      yield* waitFor(1);
+
+      // 13. Show extract function itself text and move function to Order Service
+      yield* extractFunctionText().opacity(0, 0.3);
+      yield* extractFunctionItselfText().opacity(1, 0.1);
+      yield* extractFunctionItselfText().code("Now, we extract the function itself", 0.8);
+      yield* waitFor(0.5);
+
+      // Remove fill color from getOrder function in monolith (make it empty)
+      yield* functionCircleRefs[0]().fill(catppuccinColors.surface0, 0.4);
+      yield* waitFor(0.3);
+
+      // Show the function circle in Order Service
+      yield* orderServiceFunction().opacity(1, 0.5);
+      yield* waitFor(0.5);
+
+      // Show connection lines from old function to new service
+      yield* all(
+        lineOldFunctionToNewEndpoint().opacity(1, 0.4),
+        lineNewEndpointToNewFunction().opacity(1, 0.4),
+      );
+      yield* waitFor(0.5);
+      
+      // Switch Service A requests to use the extended path
+      pathState.useExtendedPathForA = true;
+      
+      yield* waitFor(1);
+    })(),
   );
-
-  // Wait for remaining dots to complete
-  yield* waitFor(3);
-
-  yield* waitFor(1);
 });
