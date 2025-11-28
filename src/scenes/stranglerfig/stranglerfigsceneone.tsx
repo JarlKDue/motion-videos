@@ -1,5 +1,5 @@
 import {Rect, Txt, Line, Circle, makeScene2D} from '@motion-canvas/2d';
-import {createRef, all, waitFor} from '@motion-canvas/core';
+import {createRef, all, waitFor, Vector2} from '@motion-canvas/core';
 import type {View2D} from '@motion-canvas/2d';
 
 export default makeScene2D(function* (view: View2D) {
@@ -38,6 +38,11 @@ export default makeScene2D(function* (view: View2D) {
   // Lines from API endpoints to function circles
   const endpointToFunctionLines = Array.from({length: apiEndpoints.length}, () => createRef<Line>());
 
+  // Invisible paths for request dots to follow
+  const pathA = createRef<Line>();
+  const pathB = createRef<Line>();
+  const pathC = createRef<Line>();
+
   // Connection lines from external services to API endpoints
   // External Service A → getOrder (index 0)
   const lineAtoGetOrder = createRef<Line>();
@@ -45,6 +50,11 @@ export default makeScene2D(function* (view: View2D) {
   const lineBtoUpdateOrder = createRef<Line>();
   // External Service C → getPayment (index 3)
   const lineCtoGetPayment = createRef<Line>();
+
+  // Request dots (animated) - 3 dots per service
+  const requestDotsA = Array.from({length: 3}, () => createRef<Circle>());
+  const requestDotsB = Array.from({length: 3}, () => createRef<Circle>());
+  const requestDotsC = Array.from({length: 3}, () => createRef<Circle>());
 
   // Catppuccin colors
   const catppuccinColors = {
@@ -302,6 +312,111 @@ export default makeScene2D(function* (view: View2D) {
         lineWidth={2}
         opacity={0}
       />
+
+      {/* Invisible paths for request dots */}
+      {/* Path A: external → endpoint → function → endpoint → external */}
+      <Line
+        ref={pathA}
+        points={() => {
+          const serviceAStartX = -externalServiceSpacing;
+          const serviceAStartY = externalServiceY + externalServiceHeight / 2;
+          const serviceAEndpointX = apiStartX + 0 * apiSpacing;
+          const serviceAEndpointY = apiY - apiHeight / 2;
+          const serviceAFunctionX = functionStartX + 0 * functionSpacing;
+          const serviceAFunctionY = functionY - functionSize / 2;
+          return [
+            {x: serviceAStartX, y: serviceAStartY},
+            {x: serviceAEndpointX, y: serviceAEndpointY},
+            {x: serviceAFunctionX, y: serviceAFunctionY},
+            {x: serviceAEndpointX, y: serviceAEndpointY},
+            {x: serviceAStartX, y: serviceAStartY},
+          ];
+        }}
+        stroke={catppuccinColors.blue}
+        lineWidth={1}
+        opacity={0}
+      />
+
+      {/* Path B: external → endpoint → function → endpoint → external */}
+      <Line
+        ref={pathB}
+        points={() => {
+          const serviceBStartX = 0;
+          const serviceBStartY = externalServiceY + externalServiceHeight / 2;
+          const serviceBEndpointX = apiStartX + 1 * apiSpacing;
+          const serviceBEndpointY = apiY - apiHeight / 2;
+          const serviceBFunctionX = functionStartX + 1 * functionSpacing;
+          const serviceBFunctionY = functionY - functionSize / 2;
+          return [
+            {x: serviceBStartX, y: serviceBStartY},
+            {x: serviceBEndpointX, y: serviceBEndpointY},
+            {x: serviceBFunctionX, y: serviceBFunctionY},
+            {x: serviceBEndpointX, y: serviceBEndpointY},
+            {x: serviceBStartX, y: serviceBStartY},
+          ];
+        }}
+        stroke={catppuccinColors.green}
+        lineWidth={1}
+        opacity={0}
+      />
+
+      {/* Path C: external → endpoint → function → endpoint → external */}
+      <Line
+        ref={pathC}
+        points={() => {
+          const serviceCStartX = externalServiceSpacing;
+          const serviceCStartY = externalServiceY + externalServiceHeight / 2;
+          const serviceCEndpointX = apiStartX + 3 * apiSpacing;
+          const serviceCEndpointY = apiY - apiHeight / 2;
+          const serviceCFunctionX = functionStartX + 3 * functionSpacing;
+          const serviceCFunctionY = functionY - functionSize / 2;
+          return [
+            {x: serviceCStartX, y: serviceCStartY},
+            {x: serviceCEndpointX, y: serviceCEndpointY},
+            {x: serviceCFunctionX, y: serviceCFunctionY},
+            {x: serviceCEndpointX, y: serviceCEndpointY},
+            {x: serviceCStartX, y: serviceCStartY},
+          ];
+        }}
+        stroke={catppuccinColors.peach}
+        lineWidth={1}
+        opacity={0}
+      />
+
+      {/* Request Dots - 3 per service */}
+      {requestDotsA.map((dot, i) => (
+        <Circle
+          key={`dot-a-${i}`}
+          ref={dot}
+          size={16}
+          fill={catppuccinColors.blue}
+          x={-externalServiceSpacing}
+          y={externalServiceY + externalServiceHeight / 2}
+          opacity={0}
+        />
+      ))}
+      {requestDotsB.map((dot, i) => (
+        <Circle
+          key={`dot-b-${i}`}
+          ref={dot}
+          size={16}
+          fill={catppuccinColors.green}
+          x={0}
+          y={externalServiceY + externalServiceHeight / 2}
+          opacity={0}
+        />
+      ))}
+      {requestDotsC.map((dot, i) => (
+        <Circle
+          key={`dot-c-${i}`}
+          ref={dot}
+          size={16}
+          fill={catppuccinColors.peach}
+          x={externalServiceSpacing}
+          y={externalServiceY + externalServiceHeight / 2}
+          opacity={0}
+        />
+      ))}
     </>,
   );
 
@@ -350,6 +465,185 @@ export default makeScene2D(function* (view: View2D) {
     lineBtoUpdateOrder().opacity(1, 0.4),
     lineCtoGetPayment().opacity(1, 0.4),
   );
+  yield* waitFor(0.5);
 
-  yield* waitFor(1.5);
+  // Helper function to get point along a path at progress (0 to 1)
+  function getPointAlongPath(points: Array<{x: number, y: number}>, progress: number): {x: number, y: number} {
+    if (points.length < 2) return {x: 0, y: 0};
+    
+    const totalLength = points.length - 1;
+    const segmentProgress = progress * totalLength;
+    const segmentIndex = Math.floor(segmentProgress);
+    const segmentT = segmentProgress - segmentIndex;
+    
+    if (segmentIndex >= points.length - 1) {
+      return points[points.length - 1];
+    }
+    
+    const p1 = points[segmentIndex];
+    const p2 = points[segmentIndex + 1];
+    
+    return {
+      x: p1.x + (p2.x - p1.x) * segmentT,
+      y: p1.y + (p2.y - p1.y) * segmentT,
+    };
+  }
+
+  // Helper function to animate dot along a path
+  function* animateAlongPath(
+    dot: typeof requestDotsA[0],
+    points: Array<{x: number, y: number}>,
+    duration: number,
+    startProgress: number = 0,
+    endProgress: number = 1
+  ) {
+    const steps = 60; // Number of animation steps
+    const progressStep = (endProgress - startProgress) / steps;
+    const timeStep = duration / steps;
+    
+    for (let i = 0; i <= steps; i++) {
+      const progress = startProgress + progressStep * i;
+      const point = getPointAlongPath(points, progress);
+      yield* all(
+        dot().x(point.x, timeStep),
+        dot().y(point.y, timeStep),
+      );
+    }
+  }
+
+  // Helper function for a single dot's complete cycle
+  function* dotCycle(
+    dot: typeof requestDotsA[0],
+    pathPoints: Array<{x: number, y: number}>,
+    startColor: string,
+    functionColor: string
+  ) {
+    // Show dot
+    yield* dot().opacity(0, 0).to(1, 0.1);
+    
+    // External → endpoint (progress 0 to 0.25)
+    yield* animateAlongPath(dot, pathPoints, 0.6, 0, 0.25);
+    
+    // Endpoint → function (progress 0.25 to 0.5)
+    yield* animateAlongPath(dot, pathPoints, 0.5, 0.25, 0.5);
+    
+    // Change color when reaching function
+    yield* dot().fill(functionColor, 0.1);
+    
+    // Function → endpoint (progress 0.5 to 0.75)
+    yield* animateAlongPath(dot, pathPoints, 0.5, 0.5, 0.75);
+    
+    // Endpoint → external (progress 0.75 to 1)
+    yield* animateAlongPath(dot, pathPoints, 0.6, 0.75, 1);
+    
+    // Hide dot
+    yield* dot().opacity(1, 0).to(0, 0.2);
+  }
+
+  // Define path points for each service
+  const serviceAStartX = -externalServiceSpacing;
+  const serviceAStartY = externalServiceY + externalServiceHeight / 2;
+  const serviceAEndpointX = apiStartX + 0 * apiSpacing;
+  const serviceAEndpointY = apiY - apiHeight / 2;
+  const serviceAFunctionX = functionStartX + 0 * functionSpacing;
+  const serviceAFunctionY = functionY - functionSize / 2;
+  
+  const serviceBStartX = 0;
+  const serviceBStartY = externalServiceY + externalServiceHeight / 2;
+  const serviceBEndpointX = apiStartX + 1 * apiSpacing;
+  const serviceBEndpointY = apiY - apiHeight / 2;
+  const serviceBFunctionX = functionStartX + 1 * functionSpacing;
+  const serviceBFunctionY = functionY - functionSize / 2;
+  
+  const serviceCStartX = externalServiceSpacing;
+  const serviceCStartY = externalServiceY + externalServiceHeight / 2;
+  const serviceCEndpointX = apiStartX + 3 * apiSpacing;
+  const serviceCEndpointY = apiY - apiHeight / 2;
+  const serviceCFunctionX = functionStartX + 3 * functionSpacing;
+  const serviceCFunctionY = functionY - functionSize / 2;
+
+  const pathAPoints = [
+    {x: serviceAStartX, y: serviceAStartY},
+    {x: serviceAEndpointX, y: serviceAEndpointY},
+    {x: serviceAFunctionX, y: serviceAFunctionY},
+    {x: serviceAEndpointX, y: serviceAEndpointY},
+    {x: serviceAStartX, y: serviceAStartY},
+  ];
+
+  const pathBPoints = [
+    {x: serviceBStartX, y: serviceBStartY},
+    {x: serviceBEndpointX, y: serviceBEndpointY},
+    {x: serviceBFunctionX, y: serviceBFunctionY},
+    {x: serviceBEndpointX, y: serviceBEndpointY},
+    {x: serviceBStartX, y: serviceBStartY},
+  ];
+
+  const pathCPoints = [
+    {x: serviceCStartX, y: serviceCStartY},
+    {x: serviceCEndpointX, y: serviceCEndpointY},
+    {x: serviceCFunctionX, y: serviceCFunctionY},
+    {x: serviceCEndpointX, y: serviceCEndpointY},
+    {x: serviceCStartX, y: serviceCStartY},
+  ];
+
+  // Run continuous cycles with 3 dots per service
+  // Spawn dots periodically so there are always 3 in flight per service
+  const spawnInterval = 0.5; // Time between spawning new dots (shorter = more dots)
+  const totalCycles = 10; // Number of dot spawns per service
+
+  // Start continuous spawning for all services
+  yield* all(
+    // Service A - spawn dots continuously
+    (function* () {
+      for (let spawn = 0; spawn < totalCycles; spawn++) {
+        const dotIndex = spawn % 3;
+        yield* dotCycle(
+          requestDotsA[dotIndex],
+          pathAPoints,
+          catppuccinColors.blue,
+          catppuccinColors.red // Order function
+        );
+        if (spawn < totalCycles - 1) {
+          yield* waitFor(spawnInterval);
+        }
+      }
+    })(),
+    // Service B - spawn dots continuously, starting after A reaches endpoint
+    (function* () {
+      yield* waitFor(0.6); // Wait for first A to reach endpoint
+      for (let spawn = 0; spawn < totalCycles; spawn++) {
+        const dotIndex = spawn % 3;
+        yield* dotCycle(
+          requestDotsB[dotIndex],
+          pathBPoints,
+          catppuccinColors.green,
+          catppuccinColors.red // Order function
+        );
+        if (spawn < totalCycles - 1) {
+          yield* waitFor(spawnInterval);
+        }
+      }
+    })(),
+    // Service C - spawn dots continuously, starting after B reaches endpoint
+    (function* () {
+      yield* waitFor(1.2); // Wait for first B to reach endpoint
+      for (let spawn = 0; spawn < totalCycles; spawn++) {
+        const dotIndex = spawn % 3;
+        yield* dotCycle(
+          requestDotsC[dotIndex],
+          pathCPoints,
+          catppuccinColors.peach,
+          catppuccinColors.pink // Payment function
+        );
+        if (spawn < totalCycles - 1) {
+          yield* waitFor(spawnInterval);
+        }
+      }
+    })(),
+  );
+
+  // Wait for remaining dots to complete
+  yield* waitFor(3);
+
+  yield* waitFor(1);
 });
