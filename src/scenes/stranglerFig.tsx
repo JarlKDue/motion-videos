@@ -3,7 +3,7 @@ import {createRef, all, waitFor} from '@motion-canvas/core';
 import type {View2D} from '@motion-canvas/2d';
 
 export default makeScene2D(function* (view: View2D) {
-  // Add dark background (Darcula theme style)
+  // Add dark background (Darcula theme style) - already visible since intro fades to black
   view.add(<Rect size={view.size()} fill={'#2b2b2b'} />);
 
   // Refs for monolithic system
@@ -31,6 +31,12 @@ export default makeScene2D(function* (view: View2D) {
   const redirectLine = createRef<Line>();
   const replyLine = createRef<Line>();
   const outgoingReply = createRef<Circle>();
+
+  // External service refs
+  const externalService = createRef<Rect>();
+  const externalServiceLabel = createRef<Txt>();
+  const externalCallLine = createRef<Line>();
+  const externalReplyLine = createRef<Line>();
 
   // Component positions - randomly scattered within the monolithic system (600x400)
   // Keeping them within bounds with some padding
@@ -278,20 +284,106 @@ export default makeScene2D(function* (view: View2D) {
         y={-120}
         opacity={0}
       />
+
+      {/* External Service */}
+      <Rect
+        ref={externalService}
+        width={200}
+        height={150}
+        fill={'#1e1e2e'}
+        stroke={'#89b4fa'}
+        lineWidth={3}
+        radius={15}
+        x={-600}
+        y={0}
+        opacity={0}
+      />
+      <Txt
+        ref={externalServiceLabel}
+        text="External Service"
+        fontSize={24}
+        fill={'#cdd6f4'}
+        fontFamily={'Consolas, monospace'}
+        x={-600}
+        y={0}
+        textAlign={'center'}
+        opacity={0}
+      />
+
+      {/* External service call line */}
+      <Line
+        ref={externalCallLine}
+        points={() => [
+          {x: -500, y: 0}, // External service right edge
+          componentPositions[0] // Always old A position in monolith
+        ]}
+        stroke={'#f38ba8'}
+        lineWidth={2}
+        endArrow={true}
+        opacity={0}
+      />
+
+      {/* External service reply line */}
+      <Line
+        ref={externalReplyLine}
+        points={() => [
+          componentPositions[0], // Always old A position in monolith
+          {x: -500, y: 0} // External service right edge
+        ]}
+        stroke={'#a6e3a1'}
+        lineWidth={2}
+        endArrow={true}
+        opacity={0}
+      />
     </>
   );
 
   // === ANIMATION SEQUENCE ===
 
+  // Helper function for external service call/reply cycle
+  // Always calls the old A position in the monolith
+  function* externalServiceCall() {
+    // Show call line
+    yield* externalCallLine().opacity(0, 0).to(1, 0.2);
+    yield* externalCallLine().end(0, 0).to(1, 0.6);
+    
+    // Old A pulses when receiving call
+    yield* all(
+      components[0]().scale(1, 0).to(1.4, 0.15).to(1, 0.15),
+      componentLabels[0]().scale(1, 0).to(1.4, 0.15).to(1, 0.15)
+    );
+    
+    yield* waitFor(0.2);
+    
+    // Show reply line
+    yield* externalReplyLine().opacity(0, 0).to(1, 0.2);
+    yield* externalReplyLine().end(0, 0).to(1, 0.6);
+    
+    yield* waitFor(0.3);
+    
+    // Fade out lines
+    yield* all(
+      externalReplyLine().opacity(1, 0).to(0, 0.2),
+      externalCallLine().opacity(1, 0).to(0, 0.2)
+    );
+  }
+
   // 1. Show title
   yield* titleText().opacity(0, 0).to(1, 0.5);
   yield* waitFor(0.5);
 
-  // 2. Show monolithic system container
+  // 2. Show external service
+  yield* all(
+    externalService().opacity(0, 0).to(1, 0.5),
+    externalServiceLabel().opacity(0, 0).to(1, 0.5)
+  );
+  yield* waitFor(0.3);
+
+  // 3. Show monolithic system container
   yield* monolithicSystem().opacity(0, 0).to(1, 0.5);
   yield* waitFor(0.3);
 
-  // 3. Show all function circles appearing (the functions existing in the system)
+  // 4. Show all function circles appearing (the functions existing in the system)
   yield* all(
     ...components.map((component) => 
       component().opacity(0, 0).to(1, 0.4)
@@ -300,20 +392,33 @@ export default makeScene2D(function* (view: View2D) {
       label().opacity(0, 0).to(1, 0.4)
     )
   );
-  yield* waitFor(1);
+  yield* waitFor(0.5);
 
-  // 4. Show description text about non-correlated functions
+  // Start continuous external service calls to A (in background)
+  // First call to A in monolith
+  yield* externalServiceCall();
+  yield* waitFor(0.3);
+
+  // 5. Show description text about non-correlated functions
   yield* descriptionText().opacity(0, 0).to(1, 0.5);
-  yield* waitFor(1.5); // Longer pause to emphasize functions exist first
+  yield* waitFor(0.5);
 
-  // 5. Show identification text before grouping
+  // Another call to A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 6. Show identification text before grouping
   yield* all(
     descriptionText().opacity(1, 0).to(0, 0.3),
     identificationText().opacity(0, 0).to(1, 0.5)
   );
-  yield* waitFor(1);
+  yield* waitFor(0.5);
 
-  // 6. Color functions by domain
+  // Another call to A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 7. Color functions by domain
   // Orders domain: A(0), B(1), D(3)
   yield* all(
     ...components.map((component, index) => {
@@ -328,6 +433,10 @@ export default makeScene2D(function* (view: View2D) {
       return waitFor(0);
     })
   );
+  yield* waitFor(0.3);
+
+  // Another call to A
+  yield* externalServiceCall();
   yield* waitFor(0.3);
 
   // Communication domain: C(2), E(4)
@@ -361,9 +470,13 @@ export default makeScene2D(function* (view: View2D) {
     })
   );
 
-  yield* waitFor(2);
+  yield* waitFor(0.5);
 
-  // 7. Show next step text and new domain square
+  // Another call to A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 8. Show next step text and new domain square
   yield* all(
     identificationText().opacity(1, 0).to(0, 0.3),
     nextStepText().opacity(0, 0).to(1, 0.5)
@@ -376,9 +489,13 @@ export default makeScene2D(function* (view: View2D) {
     newDomainLabel().opacity(0, 0).to(1, 0.6)
   );
 
-  yield* waitFor(1);
+  yield* waitFor(0.5);
 
-  // 8. Move function A from monolith to Orders domain
+  // Another call to A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 9. Move function A from monolith to Orders domain
   // Remove fill color from A in monolith (make it hollow)
   const ordersColors = domainColors.orders;
   yield* components[0]().fill(ordersColors.fill, 0).to('#2b2b2b', 0.5);
@@ -391,16 +508,24 @@ export default makeScene2D(function* (view: View2D) {
     newDomainLabelA().opacity(0, 0).to(1, 0.6)
   );
 
-  yield* waitFor(1);
+  yield* waitFor(0.5);
 
-  // 9. Show calling services text
+  // External service still calls old A (unaffected by migration)
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 10. Show calling services text
   yield* all(
     nextStepText().opacity(1, 0).to(0, 0.3),
     callingServicesText().opacity(0, 0).to(1, 0.5)
   );
   yield* waitFor(0.5);
 
-  // 10. Show incoming call approaching empty A
+  // Another call to old A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // 11. Show incoming call approaching empty A (demonstration of redirect)
   yield* incomingCall().opacity(0, 0).to(1, 0.3);
   yield* incomingCall().x(-320, 0).to(componentPositions[0].x - 40, 0.8);
   
@@ -413,7 +538,7 @@ export default makeScene2D(function* (view: View2D) {
 
   yield* waitFor(0.2);
 
-  // 11. Show redirect line from empty A to new A
+  // 12. Show redirect line from empty A to new A
   yield* redirectLine().opacity(0, 0).to(1, 0.3);
   yield* redirectLine().end(0, 0).to(1, 0.6);
 
@@ -427,7 +552,7 @@ export default makeScene2D(function* (view: View2D) {
 
   yield* waitFor(0.3);
 
-  // 12. Show reply line from new A back to empty A
+  // 13. Show reply line from new A back to empty A
   yield* replyLine().opacity(0, 0).to(1, 0.3);
   yield* replyLine().end(0, 0).to(1, 0.6);
 
@@ -441,7 +566,7 @@ export default makeScene2D(function* (view: View2D) {
 
   yield* waitFor(0.2);
 
-  // 13. Show outgoing reply leaving empty A
+  // 14. Show outgoing reply leaving empty A
   yield* all(
     outgoingReply().opacity(0, 0).to(1, 0.3),
     outgoingReply().x(componentPositions[0].x - 40, 0).to(-320, 0.8)
@@ -455,6 +580,15 @@ export default makeScene2D(function* (view: View2D) {
     replyLine().opacity(1, 0).to(0, 0.3)
   );
 
-  yield* waitFor(2);
+  yield* waitFor(0.5);
+
+  // Continue external service calls to old A
+  yield* externalServiceCall();
+  yield* waitFor(0.5);
+
+  // One more call
+  yield* externalServiceCall();
+
+  yield* waitFor(1);
 });
 
