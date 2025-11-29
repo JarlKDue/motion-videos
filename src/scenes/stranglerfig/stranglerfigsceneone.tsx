@@ -46,6 +46,7 @@ export default makeScene2D(function* (view: View2D) {
   // Connection lines from external services to API endpoints
   // External Service A → getOrder (index 0)
   const lineAtoGetOrder = createRef<Line>();
+  const lineAtoNewEndpoint = createRef<Line>(); // New line from Service A to new endpoint
   // External Service B → updateOrder (index 1)
   const lineBtoUpdateOrder = createRef<Line>();
   // External Service C → getPayment (index 3)
@@ -66,6 +67,9 @@ export default makeScene2D(function* (view: View2D) {
   const createOrderServiceText = createRef<Code>();
   const extractFunctionText = createRef<Code>();
   const extractFunctionItselfText = createRef<Code>();
+  const noticeText = createRef<Code>();
+  const updateText = createRef<Code>();
+  const removeOldText = createRef<Code>();
 
   // New Order Service (to the left of monolith)
   const orderService = createRef<Rect>();
@@ -228,6 +232,42 @@ export default makeScene2D(function* (view: View2D) {
       {/* Extract Function Itself Text */}
       <Code
         ref={extractFunctionItselfText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Notice Text */}
+      <Code
+        ref={noticeText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Update Text */}
+      <Code
+        ref={updateText}
+        code=""
+        fontSize={28}
+        fontFamily={'JetBrains Mono, monospace'}
+        x={-800}
+        y={-300}
+        opacity={0}
+        offsetX={-1}
+      />
+
+      {/* Remove Old Text */}
+      <Code
+        ref={removeOldText}
         code=""
         fontSize={28}
         fontFamily={'JetBrains Mono, monospace'}
@@ -486,6 +526,22 @@ export default makeScene2D(function* (view: View2D) {
         opacity={0}
       />
 
+      {/* External Service A → new getOrder endpoint */}
+      <Line
+        ref={lineAtoNewEndpoint}
+        points={() => {
+          const newServiceAEndpointX = rightOffset - monolithWidth * 0.4 - 450;
+          const newServiceAEndpointY = monolithY - monolithHeight / 2 + 50;
+          return [
+            {x: -externalServiceSpacing + rightOffset, y: externalServiceY + externalServiceHeight / 2},
+            {x: newServiceAEndpointX, y: newServiceAEndpointY - apiHeight / 2},
+          ];
+        }}
+        stroke={catppuccinColors.blue}
+        lineWidth={2}
+        opacity={0}
+      />
+
       {/* External Service B → updateOrder (index 1) */}
       <Line
         ref={lineBtoUpdateOrder}
@@ -623,7 +679,6 @@ export default makeScene2D(function* (view: View2D) {
           const oldFunctionY = functionY;
           const newEndpointX = rightOffset - monolithWidth * 0.4 - 450;
           const newEndpointY = monolithY - monolithHeight / 2 + 50;
-          const apiHeight = 50; // Stop before hitting the endpoint
           return [
             {x: oldFunctionX, y: oldFunctionY},
             {x: newEndpointX, y: newEndpointY - apiHeight / 2}, // Stop before endpoint
@@ -763,12 +818,30 @@ lets add a few external services that use it`;
     pathPoints: Array<{x: number, y: number}>,
     startColor: string,
     functionColor: string,
-    isExtendedPath: boolean = false
+    isExtendedPath: boolean = false,
+    isDirectPath: boolean = false
   ) {
     // Show dot
     yield* dot().opacity(0, 0).to(1, 0.1);
     
-    if (isExtendedPath) {
+    if (isDirectPath) {
+      // Direct path: External → new endpoint (line end) → new endpoint (actual) → new function → new endpoint (actual) → new endpoint (line end) → external
+      // Progress mapping for 7-point path:
+      // 0-1/6: External → new endpoint (line end)
+      // 1/6-2/6: New endpoint (line end) → new endpoint (actual)
+      // 2/6-3/6: New endpoint (actual) → new function
+      // 3/6-4/6: New function → new endpoint (actual)
+      // 4/6-5/6: New endpoint (actual) → new endpoint (line end)
+      // 5/6-1: New endpoint (line end) → external
+      const segment = 1 / 6;
+      yield* animateAlongPath(dot, pathPoints, 0.6, 0, segment); // External → new endpoint (line end)
+      yield* animateAlongPath(dot, pathPoints, 0.2, segment, 2 * segment); // New endpoint (line end) → new endpoint (actual)
+      yield* animateAlongPath(dot, pathPoints, 0.5, 2 * segment, 3 * segment); // New endpoint (actual) → new function
+      yield* dot().fill(functionColor, 0.1); // Change color at new function
+      yield* animateAlongPath(dot, pathPoints, 0.5, 3 * segment, 4 * segment); // New function → new endpoint (actual)
+      yield* animateAlongPath(dot, pathPoints, 0.2, 4 * segment, 5 * segment); // New endpoint (actual) → new endpoint (line end)
+      yield* animateAlongPath(dot, pathPoints, 0.6, 5 * segment, 1); // New endpoint (line end) → external
+    } else if (isExtendedPath) {
       // Extended path: External → endpoint → old function → new endpoint → new function → new endpoint → old function → old endpoint → external
       // Progress mapping for 9-point path:
       // 0-1/8: External → endpoint
@@ -866,6 +939,18 @@ lets add a few external services that use it`;
     {x: serviceAStartX, y: serviceAStartY}, // Back to external
   ];
 
+  // Direct path: External Service A → new endpoint → new function → new endpoint → External Service A
+  // Must match the visible line exactly - the visible line stops at newEndpointY - apiHeight / 2
+  const directPathAPoints = [
+    {x: serviceAStartX, y: serviceAStartY},
+    {x: newServiceAEndpointX, y: newServiceAEndpointY - apiHeight / 2}, // Match visible line endpoint
+    {x: newServiceAEndpointX, y: newServiceAEndpointY}, // Continue to actual endpoint position
+    {x: newServiceAFunctionX, y: newServiceAFunctionY}, // New function
+    {x: newServiceAEndpointX, y: newServiceAEndpointY}, // Back to new endpoint
+    {x: newServiceAEndpointX, y: newServiceAEndpointY - apiHeight / 2}, // Back to line endpoint
+    {x: serviceAStartX, y: serviceAStartY}, // Back to external
+  ];
+
   const pathBPoints = [
     {x: serviceBStartX, y: serviceBStartY},
     {x: serviceBEndpointX, y: serviceBEndpointY},
@@ -889,9 +974,9 @@ lets add a few external services that use it`;
   const spawnInterval = 0.5;
   const totalCycles = 50; // Reduced from 125 to keep animation steps manageable
   
-  // Flag to track when extraction happens - requests will switch to extended path
+  // Flag to track when extraction happens - requests will switch to extended path, then direct path
   // Using an object so it can be modified from nested generators
-  const pathState = { useExtendedPathForA: false };
+  const pathState = { useExtendedPathForA: false, useDirectPathForA: false };
 
   // Start continuous spawning for all services (runs in parallel with text sequences)
   yield* all(
@@ -899,14 +984,19 @@ lets add a few external services that use it`;
     (function* () {
       for (let spawn = 0; spawn < totalCycles; spawn++) {
         const dotIndex = spawn % 3;
-        // Check if we should use extended path (will be set to true when extraction happens)
+        // Check which path to use: direct > extended > original
+        const currentUseDirect = pathState.useDirectPathForA;
         const currentUseExtended = pathState.useExtendedPathForA;
+        const pathToUse = currentUseDirect ? directPathAPoints : (currentUseExtended ? extendedPathAPoints : pathAPoints);
+        const isExtendedPath = currentUseExtended && !currentUseDirect; // Extended path has 11 points
+        const isDirectPath = currentUseDirect; // Direct path has 7 points
         yield* dotCycle(
           requestDotsA[dotIndex],
-          currentUseExtended ? extendedPathAPoints : pathAPoints,
+          pathToUse,
           catppuccinColors.blue,
           catppuccinColors.red, // Order function
-          currentUseExtended
+          isExtendedPath,
+          isDirectPath
         );
         yield* waitFor(spawnInterval);
       }
@@ -1058,8 +1148,59 @@ to the new order service`;
       
       // Switch Service A requests to use the extended path
       pathState.useExtendedPathForA = true;
-      
+      yield* waitFor(0.5);
+
+      // 14. Show notice text
+      yield* extractFunctionItselfText().opacity(0, 0.3);
+      yield* noticeText().opacity(1, 0.1);
+      const noticeTextContent = `Notice, the external service is still
+just calling through the old endpoint
+and hasnt noticed anything`;
+      yield* noticeText().code(noticeTextContent, 0.8);
       yield* waitFor(1);
+
+      // 15. Show update text
+      yield* noticeText().opacity(0, 0.3);
+      yield* updateText().opacity(1, 0.1);
+      const updateTextContent = `Now we can inform external services
+that they should update
+to the new endpoint`;
+      yield* updateText().code(updateTextContent, 0.8);
+      yield* waitFor(1);
+
+      // 16. Switch to direct path and update visible line
+      pathState.useDirectPathForA = true;
+      yield* all(
+        lineAtoGetOrder().opacity(0, 0.4), // Fade out old line
+        lineOldFunctionToNewEndpoint().opacity(0, 0.4), // Hide line from old function to new endpoint
+        lineAtoNewEndpoint().opacity(1, 0.4), // Fade in new line
+      );
+      yield* waitFor(1);
+
+      // 17. Show remove old text
+      yield* updateText().opacity(0, 0.3);
+      yield* removeOldText().opacity(1, 0.1);
+      const removeOldTextContent = `Once all services have moved,
+we can remove the old endpoint
+and the old function`;
+      yield* removeOldText().code(removeOldTextContent, 0.8);
+      yield* waitFor(1);
+
+      // 18. Phase out old endpoint and function with animation
+      yield* all(
+        // Fade out and scale down old endpoint
+        apiEndpointRefs[0]().opacity(0, 0.6),
+        apiEndpointRefs[0]().scale(0.3, 0.6),
+        // Fade out old endpoint label
+        apiEndpointLabelRefs[0]().opacity(0, 0.6),
+        apiEndpointLabelRefs[0]().scale(0.3, 0.6),
+        // Fade out old function
+        functionCircleRefs[0]().opacity(0, 0.6),
+        functionCircleRefs[0]().scale(0.3, 0.6),
+        // Fade out line connecting endpoint to function
+        endpointToFunctionLines[0]().opacity(0, 0.6),
+      );
+      yield* waitFor(0.5);
     })(),
   );
 });
