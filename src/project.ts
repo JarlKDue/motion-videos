@@ -54,6 +54,7 @@ import codeblock from './scenes/codeblock?scene';
 import introductionToStranglerFig from './scenes/introductionToStranglerFig?scene';
 import patternIntroStranglerFig from './scenes/stranglerfig/patternIntroStranglerFig?scene';
 import stranglerfigsceneone from './scenes/stranglerfig/stranglerfigsceneone?scene';
+import stranglerfigfunctionmove from './scenes/stranglerfig/stranglerfigfunctionmove?scene';
 export default makeProject({
-  scenes: [introductionToStranglerFig, patternIntroStranglerFig, stranglerfigsceneone],
+  scenes: [introductionToStranglerFig, patternIntroStranglerFig, stranglerfigsceneone, stranglerfigfunctionmove],
 });
