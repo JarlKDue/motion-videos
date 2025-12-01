@@ -46,15 +46,23 @@ Code.defaultHighlighter = new LezerHighlighter(
   catppuccinMocha
 );
 
-import example from './scenes/example?scene';
-import zoom from './scenes/zoom?scene';
-import stranglerFig from './scenes/stranglerFig?scene';
-import zoomout from './scenes/zoomout?scene';
-import codeblock from './scenes/codeblock?scene';
-import introductionToStranglerFig from './scenes/introductionToStranglerFig?scene';
-import patternIntroStranglerFig from './scenes/stranglerfig/patternIntroStranglerFig?scene';
-import stranglerfigsceneone from './scenes/stranglerfig/stranglerfigsceneone?scene';
-import stranglerfigfunctionmove from './scenes/stranglerfig/stranglerfigfunctionmove?scene';
+// Test project - includes coolstuff animations for testing
+import textTransitions from './scenes/coolstuff/textTransitions?scene';
+import shapeTransitions from './scenes/coolstuff/shapeTransitions?scene';
+import pathAnimations from './scenes/coolstuff/pathAnimations?scene';
+import textChanges from './scenes/coolstuff/textChanges?scene';
+import codeExtraction from './scenes/coolstuff/codeExtraction?scene';
+import chatgpt from './scenes/coolstuff/chatgpt?scene';
+import highlightandlift from './scenes/coolstuff/highlightandlift?scene';
+import diffanim from './scenes/coolstuff/diffanim?scene';
+import split from './scenes/coolstuff/split?scene';
+import conceptIntroGoldenPath from './scenes/golden-path/conceptIntroGoldenPath?scene';
+import goldenPathIntro from './scenes/golden-path/goldenPathIntro?scene';
+
 export default makeProject({
-  scenes: [introductionToStranglerFig, patternIntroStranglerFig, stranglerfigsceneone, stranglerfigfunctionmove],
+  scenes: [
+    conceptIntroGoldenPath,
+    goldenPathIntro,
+  ],
 });
+

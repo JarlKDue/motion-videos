@@ -1,9 +1,12 @@
 import {defineConfig} from 'vite';
 import motionCanvas from '@motion-canvas/vite-plugin';
-import ffmpeg from '@motion-canvas/ffmpeg';
+
+const project = process.env.MC_PROJECT || "./src/choreograpy-project.ts";
 
 export default defineConfig({
   plugins: [
-    motionCanvas(),
+    motionCanvas({
+      project: [project],
+    }),
   ],
 });
